@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="description" content="Draw with your finger, sculpt it into 3D. A studio for hand-drawn dimensional type." />
+
+<!-- iOS PWA meta -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="3D Ink" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="theme-color" content="#0c0c0e" />
+
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230c0c0e'/><text x='50%25' y='62%25' font-family='Georgia,serif' font-style='italic' font-weight='900' font-size='110' fill='%23d6ff3a' text-anchor='middle'>3D</text></svg>" />
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230c0c0e'/><text x='50%25' y='66%25' font-family='Georgia,serif' font-style='italic' font-weight='900' font-size='38' fill='%23d6ff3a' text-anchor='middle'>3D</text></svg>" />
+
+<link rel="manifest" href='data:application/manifest+json,{"name":"3D Ink — Draw to Sculpt","short_name":"3D Ink","start_url":".","display":"standalone","orientation":"any","background_color":"%230c0c0e","theme_color":"%230c0c0e","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27><rect width=%27512%27 height=%27512%27 rx=%27112%27 fill=%27%230c0c0e%27/><text x=%2750%25%27 y=%2762%25%27 font-family=%27Georgia,serif%27 font-style=%27italic%27 font-weight=%27900%27 font-size=%27310%27 fill=%27%23d6ff3a%27 text-anchor=%27middle%27>3D</text></svg>","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}]}' />
+
+<title>3D Ink — Draw to Sculpt</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Archivo+Black&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0c0c0e;
+    --bg-2: #15151a;
+    --panel: #1a1a20;
+    --panel-2: #22222a;
+    --line: #2a2a32;
+    --line-2: #3a3a44;
+    --ink: #ededee;
+    --ink-dim: #8a8a96;
+    --ink-mute: #5a5a66;
+    --accent: #d6ff3a;
+    --accent-dim: #8fa824;
+    --warn: #ff5d3a;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    --display: 'Archivo Black', system-ui, sans-serif;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(214,255,58,0.07), transparent 60%),
+      radial-gradient(900px 500px at 10% 110%, rgba(255,93,58,0.05), transparent 60%),
+      var(--bg);
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.035 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+    z-index: 100;
+  }
+
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100dvh;
+    padding-top: var(--safe-t);
+    padding-bottom: var(--safe-b);
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .mark {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+  .brand .name {
+    font-family: var(--display);
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .brand .tag {
+    font-size: 10px;
+    color: var(--ink-mute);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    border-left: 1px solid var(--line-2);
+    padding-left: 10px;
+    margin-left: 4px;
+    display: none;
+  }
+  @media (min-width: 640px) { .brand .tag { display: inline-block; } }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+  }
+  .icon-btn:hover { background: var(--panel-2); border-color: var(--line-2); }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  main {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+    padding: 16px;
+  }
+  .canvas-frame {
+    position: relative;
+    background: #fafaf7;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04),
+      0 30px 60px -20px rgba(0,0,0,0.7),
+      0 12px 24px -8px rgba(0,0,0,0.5);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: width 0.25s cubic-bezier(.2,.7,.2,1), height 0.25s cubic-bezier(.2,.7,.2,1);
+  }
+  .canvas-frame::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(0,0,0,0.02), transparent 30%);
+    background-size: 14px 14px, 100% 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  canvas.layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  #drawLayer { z-index: 2; cursor: crosshair; }
+  #renderLayer { z-index: 3; pointer-events: none; }
+
+  .hint {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+    color: #b8b8ad;
+    transition: opacity 0.3s ease;
+  }
+  .hint .big {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 36px;
+    color: #5a5a52;
+  }
+  .hint .small {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #9a9a8e;
+  }
+  .hint.hidden { opacity: 0; }
+
+  .stage-meta {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: rgba(20,20,24,0.7);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    pointer-events: none;
+  }
+  .stage-meta .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .controls {
+    border-top: 1px solid var(--line);
+    background: linear-gradient(180deg, var(--bg-2), var(--bg));
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    gap: 10px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+  }
+  .row-label {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    min-width: 56px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    flex: 1;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--line-2); }
+  .chip.active {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .chip .swatch {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+  .chip .dims {
+    font-size: 9px;
+    opacity: 0.6;
+    letter-spacing: 0.06em;
+  }
+  .chip.active .dims { opacity: 0.75; }
+
+  /* Brush size chips */
+  .brush-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 12px 5px 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    min-height: 36px;
+  }
+  .brush-chip:hover { color: var(--ink); border-color: var(--line-2); }
+  .brush-chip.active {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .brush-chip .preview {
+    width: 26px; height: 26px;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    flex: 0 0 auto;
+  }
+  .brush-chip .preview::after {
+    content: "";
+    display: block;
+    background: currentColor;
+    border-radius: 50%;
+    width: var(--dot, 8px);
+    height: var(--dot, 8px);
+  }
+  .brush-chip.active .preview::after { background: var(--bg); }
+
+  .color-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .color-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .color-dot:hover { transform: scale(1.08); }
+  .color-dot.active { border-color: var(--accent); transform: scale(1.12); }
+  .color-dot.disabled { opacity: 0.25; cursor: not-allowed; pointer-events: none; }
+
+  .slider-wrap { display: flex; align-items: center; gap: 10px; flex: 1; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--panel-2);
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 3px solid var(--bg-2);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 3px solid var(--bg-2);
+  }
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .btn:hover { background: var(--panel-2); border-color: var(--line-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #e2ff5a; border-color: #e2ff5a; }
+  .btn-ghost { background: transparent; }
+  .btn-warn:hover { color: var(--warn); border-color: var(--warn); }
+
+  .toast {
+    position: fixed;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 200;
+    box-shadow: 0 10px 30px -8px rgba(0,0,0,0.6);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 300;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .modal.show { display: flex; }
+  .modal-card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+    max-width: 380px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    display: grid;
+    gap: 14px;
+  }
+  .modal-card h3 {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 24px;
+    color: var(--accent);
+  }
+  .modal-card p {
+    font-size: 12px;
+    color: var(--ink-dim);
+    line-height: 1.6;
+  }
+  .modal-card img {
+    max-width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  @media (max-width: 540px) {
+    header { padding: 10px 14px 8px; }
+    .brand .mark { font-size: 24px; }
+    .brand .name { font-size: 12px; }
+    .controls { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+    .row { gap: 8px; min-height: 34px; }
+    .row-label { display: none; }
+    .actions { grid-template-columns: auto auto 1fr auto; }
+    .btn { padding: 11px 10px; font-size: 10px; letter-spacing: 0.12em; }
+    .stage { padding: 10px; }
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .app > * { animation: rise 0.4s cubic-bezier(.2,.7,.2,1) both; }
+  .app > main { animation-delay: 0.05s; }
+  .app > .controls { animation-delay: 0.1s; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <span class="mark">3D</span>
+      <span class="name">Ink</span>
+      <span class="tag">Draw · Sculpt · Export</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="installBtn" title="Install app" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      </button>
+      <button class="icon-btn" id="helpBtn" title="How it works">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.3-1 1-1 1.7"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stage" id="stage">
+      <div class="canvas-frame" id="frame">
+        <div class="hint" id="hint">
+          <div class="big">draw something.</div>
+          <div class="small">— then press render —</div>
+        </div>
+        <canvas id="drawLayer" class="layer"></canvas>
+        <canvas id="renderLayer" class="layer"></canvas>
+      </div>
+      <div class="stage-meta" id="stageMeta" style="display:none">
+        <span class="dot"></span><span id="stageMetaText">Square · 1080</span>
+      </div>
+    </div>
+  </main>
+
+  <section class="controls">
+
+    <div class="row">
+      <span class="row-label">3D Style</span>
+      <div class="chips" id="styleChips"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">Brush</span>
+      <div class="chips" id="brushChips"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">Canvas</span>
+      <div class="chips" id="sizeChips"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">Width</span>
+      <div class="chips" id="sizeBrushChips"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">Fine</span>
+      <div class="slider-wrap">
+        <input type="range" id="strokeSlider" min="4" max="90" value="24" />
+        <span class="slider-val" id="strokeVal">24</span>
+      </div>
+      <div class="color-row" id="colorRow"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost btn-warn" id="clearBtn" title="Clear all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span>Clear</span>
+      </button>
+      <button class="btn btn-ghost" id="undoBtn" title="Undo last stroke">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+        <span>Undo</span>
+      </button>
+      <button class="btn btn-primary" id="renderBtn" title="Render in 3D">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z"/><path d="M2 7l10 5 10-5"/><path d="M12 22V12"/></svg>
+        <span>Render 3D</span>
+      </button>
+      <button class="btn" id="saveBtn" title="Save image" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+        <span>Save</span>
+      </button>
+    </div>
+
+  </section>
+
+</div>
+
+<div class="toast" id="toast">Saved</div>
+
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <h3 id="modalTitle">How it works</h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="modalClose">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // CONFIG
+  // ============================================================
+
+  const SIZES = [
+    { id: 'square',   label: 'Square',   w: 1080, h: 1080 },
+    { id: 'portrait', label: 'Portrait', w: 1080, h: 1350 },
+    { id: 'story',    label: 'Story',    w: 1080, h: 1920 },
+    { id: 'landscape',label: 'Landscape',w: 1920, h: 1080 },
+    { id: 'wide',     label: 'Wide',     w: 2400, h: 1080 },
+    { id: 'hd',       label: 'HD Print', w: 2400, h: 2400 }
+  ];
+
+  const STYLES = [
+    { id: 'block',    label: 'Block',    swatch: '#ff5d3a' },
+    { id: 'chrome',   label: 'Chrome',   swatch: '#cdd3d8' },
+    { id: 'gold',     label: 'Gold',     swatch: '#f6c84a' },
+    { id: 'neon',     label: 'Neon',     swatch: '#3affd6' },
+    { id: 'ice',      label: 'Ice',      swatch: '#a0d8ff' },
+    { id: 'candy',    label: 'Candy',    swatch: '#ff6fb5' },
+    { id: 'wood',     label: 'Wood',     swatch: '#a06b3b' },
+    { id: 'comic',    label: 'Comic',    swatch: '#ffd23a' },
+    { id: 'stone',    label: 'Stone',    swatch: '#8a8a96' },
+    { id: 'emerald',  label: 'Emerald',  swatch: '#2ecf86' }
+  ];
+
+  const BRUSH_SIZES = [
+    { id: 'xs',  label: 'XS',  size: 8,  preview: 6  },
+    { id: 's',   label: 'S',   size: 16, preview: 10 },
+    { id: 'm',   label: 'M',   size: 24, preview: 14 },
+    { id: 'l',   label: 'L',   size: 36, preview: 18 },
+    { id: 'xl',  label: 'XL',  size: 52, preview: 22 },
+    { id: 'xxl', label: 'XXL', size: 72, preview: 26 }
+  ];
+
+  const BRUSHES = [
+    { id: 'pen',         label: 'Pen' },
+    { id: 'marker',      label: 'Marker' },
+    { id: 'pencil',      label: 'Pencil' },
+    { id: 'calligraphy', label: 'Calligraphy' },
+    { id: 'spray',       label: 'Spray' },
+    { id: 'chalk',       label: 'Chalk' },
+    { id: 'ribbon',      label: 'Ribbon' },
+    { id: 'sketch',      label: 'Sketch' },
+    { id: 'stamp',       label: 'Stamp' },
+    { id: 'glow',        label: 'Glow' },
+    { id: 'bristle',     label: 'Bristle' },
+    { id: 'smudge',      label: 'Smudge ✱', dragBrush: true }
+  ];
+
+  const STROKE_COLORS = ['#1a1a20', '#ff5d3a', '#3a7bff', '#2ecf86', '#f6c84a', '#a042ff'];
+
+  // ============================================================
+  // STATE
+  // ============================================================
+
+  const state = {
+    strokes: [],
+    currentStroke: null,
+    sizeId: 'square',
+    styleId: 'block',
+    brushSizeId: 'm',
+    brushType: 'pen',
+    strokeWidth: 24,
+    strokeColor: STROKE_COLORS[0],
+    rendered: false,
+    rendering: false
+  };
+
+  // ============================================================
+  // DOM
+  // ============================================================
+
+  const $ = (s) => document.querySelector(s);
+  const frame = $('#frame');
+  const stage = $('#stage');
+  const drawLayer = $('#drawLayer');
+  const renderLayer = $('#renderLayer');
+  const hint = $('#hint');
+  const stageMeta = $('#stageMeta');
+  const stageMetaText = $('#stageMetaText');
+  const styleChips = $('#styleChips');
+  const sizeChips = $('#sizeChips');
+  const sizeBrushChips = $('#sizeBrushChips');
+  const brushChips = $('#brushChips');
+  const colorRow = $('#colorRow');
+  const strokeSlider = $('#strokeSlider');
+  const strokeVal = $('#strokeVal');
+  const clearBtn = $('#clearBtn');
+  const undoBtn = $('#undoBtn');
+  const renderBtn = $('#renderBtn');
+  const saveBtn = $('#saveBtn');
+  const toast = $('#toast');
+  const helpBtn = $('#helpBtn');
+  const modal = $('#modal');
+  const modalClose = $('#modalClose');
+  const modalTitle = $('#modalTitle');
+  const modalBody = $('#modalBody');
+  const installBtn = $('#installBtn');
+
+  const drawCtx = drawLayer.getContext('2d', { willReadFrequently: true });
+  const renderCtx = renderLayer.getContext('2d');
+
+  // ============================================================
+  // UTILITIES
+  // ============================================================
+
+  // Seeded PRNG so stochastic brushes replay identically after undo/resize
+  function mulberry32(seed) {
+    let s = seed >>> 0;
+    return function() {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace('#', '');
+    const v = h.length === 3
+      ? h.split('').map(c => parseInt(c+c, 16))
+      : [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+    return { r: v[0], g: v[1], b: v[2] };
+  }
+  function rgbToHex(r, g, b) {
+    const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    return `#${c(r)}${c(g)}${c(b)}`;
+  }
+  function shadeColor(hex, percent) {
+    const { r, g, b } = hexToRgb(hex);
+    const t = percent < 0 ? 0 : 255;
+    const p = Math.abs(percent) / 100;
+    return rgbToHex(r + (t - r) * p, g + (t - g) * p, b + (t - b) * p);
+  }
+
+  // Average ink color from the drawLayer pixels (alpha-weighted)
+  function getAverageInkColor() {
+    try {
+      const data = drawCtx.getImageData(0, 0, drawLayer.width, drawLayer.height).data;
+      let r = 0, g = 0, b = 0, count = 0;
+      const stride = 16;
+      for (let i = 0; i < data.length; i += 4 * stride) {
+        const a = data[i + 3];
+        if (a > 40) {
+          r += data[i] * a;
+          g += data[i + 1] * a;
+          b += data[i + 2] * a;
+          count += a;
+        }
+      }
+      if (!count) return '#202020';
+      return rgbToHex(r / count, g / count, b / count);
+    } catch { return '#202020'; }
+  }
+
+  // ============================================================
+  // CANVAS SIZING
+  // ============================================================
+
+  function getCurrentSize() { return SIZES.find(s => s.id === state.sizeId); }
+
+  function resizeFrame() {
+    const size = getCurrentSize();
+    const aspect = size.w / size.h;
+    const stageRect = stage.getBoundingClientRect();
+    const maxW = stageRect.width - 32;
+    const maxH = stageRect.height - 32;
+    let w = maxW;
+    let h = w / aspect;
+    if (h > maxH) {
+      h = maxH;
+      w = h * aspect;
+    }
+    frame.style.width = Math.floor(w) + 'px';
+    frame.style.height = Math.floor(h) + 'px';
+
+    [drawLayer, renderLayer].forEach(c => {
+      c.width = size.w;
+      c.height = size.h;
+    });
+    redrawAllStrokes();
+    if (state.rendered) renderThreeD();
+  }
+
+  function getCanvasPoint(e) {
+    const rect = drawLayer.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width * drawLayer.width;
+    const y = (e.clientY - rect.top) / rect.height * drawLayer.height;
+    return { x, y };
+  }
+
+  // ============================================================
+  // BRUSH IMPLEMENTATIONS
+  // Each brush has:
+  //   onStart(ctx, stroke, point)         — called once at stroke start
+  //   onSegment(ctx, stroke, from, to)    — incremental draw between consecutive points
+  // For full replay we recreate the stroke's rng and call onStart + each onSegment.
+  // ============================================================
+
+  const BRUSH_IMPLS = {
+
+    // 1. Pen — smooth solid round stroke
+    pen: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    // 2. Marker — thick translucent multiply
+    marker: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width * 1.15;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    // 3. Pencil — thin with scattered grain
+    pencil: {
+      onStart(ctx, s) { s._rng = mulberry32(s.seed); },
+      onSegment(ctx, s, a, b) {
+        const rng = s._rng || (s._rng = mulberry32(s.seed));
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = Math.max(0.6, s.width * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = 0.35;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const dots = Math.ceil(dist * 0.8);
+        for (let i = 0; i < dots; i++) {
+          const t = rng();
+          const x = a.x + (b.x - a.x) * t + (rng() - 0.5) * s.width * 0.6;
+          const y = a.y + (b.y - a.y) * t + (rng() - 0.5) * s.width * 0.6;
+          ctx.beginPath();
+          ctx.arc(x, y, 0.3 + rng() * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
+    // 4. Calligraphy — 45° flat nib
+    calligraphy: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        const angle = -Math.PI / 4;
+        const w = s.width / 2;
+        const nx = Math.cos(angle) * w;
+        const ny = Math.sin(angle) * w;
+        ctx.save();
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(a.x - nx, a.y - ny);
+        ctx.lineTo(a.x + nx, a.y + ny);
+        ctx.lineTo(b.x + nx, b.y + ny);
+        ctx.lineTo(b.x - nx, b.y - ny);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+
+    // 5. Spray — airbrush dots
+    spray: {
+      onStart(ctx, s) { s._rng = mulberry32(s.seed); },
+      onSegment(ctx, s, a, b) {
+        const rng = s._rng || (s._rng = mulberry32(s.seed));
+        ctx.save();
+        ctx.fillStyle = s.color;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const r = s.width / 2;
+        const density = Math.max(6, Math.floor(s.width * 0.4));
+        const steps = Math.max(1, Math.ceil(dist / 2));
+        for (let i = 0; i < steps; i++) {
+          const t = i / steps;
+          const cx = a.x + (b.x - a.x) * t;
+          const cy = a.y + (b.y - a.y) * t;
+          for (let j = 0; j < density; j++) {
+            const ang = rng() * Math.PI * 2;
+            const rad = Math.sqrt(rng()) * r;
+            ctx.globalAlpha = 0.2 + rng() * 0.4;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 0.4 + rng() * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+    },
+
+    // 6. Chalk — rough textured
+    chalk: {
+      onStart(ctx, s) { s._rng = mulberry32(s.seed); },
+      onSegment(ctx, s, a, b) {
+        const rng = s._rng || (s._rng = mulberry32(s.seed));
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = 0.55;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = s.width * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = 0.65;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const scatter = Math.ceil(dist * 1.4);
+        for (let i = 0; i < scatter; i++) {
+          const t = rng();
+          const x = a.x + (b.x - a.x) * t + (rng() - 0.5) * s.width * 1.1;
+          const y = a.y + (b.y - a.y) * t + (rng() - 0.5) * s.width * 1.1;
+          ctx.beginPath();
+          ctx.arc(x, y, 0.3 + rng() * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
+    // 7. Ribbon — twin parallel lines
+    ribbon: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.001) return;
+        const px = -dy / len * (s.width / 2);
+        const py = dx / len * (s.width / 2);
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = Math.max(2, s.width * 0.18);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.x + px, a.y + py);
+        ctx.lineTo(b.x + px, b.y + py);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(a.x - px, a.y - py);
+        ctx.lineTo(b.x - px, b.y - py);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    // 8. Sketch — multiple wobbly passes
+    sketch: {
+      onStart(ctx, s) { s._rng = mulberry32(s.seed); },
+      onSegment(ctx, s, a, b) {
+        const rng = s._rng || (s._rng = mulberry32(s.seed));
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = Math.max(0.8, s.width * 0.12);
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.55;
+        for (let i = 0; i < 4; i++) {
+          const ox = (rng() - 0.5) * s.width * 0.6;
+          const oy = (rng() - 0.5) * s.width * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(a.x + ox, a.y + oy);
+          ctx.lineTo(b.x + ox, b.y + oy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    },
+
+    // 9. Stamp — chain of circles
+    stamp: {
+      onStart(ctx, s, p) {
+        s._lastStamp = { x: p.x, y: p.y };
+        ctx.save();
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, s.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      },
+      onSegment(ctx, s, a, b) {
+        if (!s._lastStamp) s._lastStamp = a;
+        const spacing = s.width * 1.05;
+        let lx = s._lastStamp.x, ly = s._lastStamp.y;
+        let dx = b.x - lx, dy = b.y - ly;
+        let d = Math.hypot(dx, dy);
+        ctx.save();
+        ctx.fillStyle = s.color;
+        while (d >= spacing) {
+          const t = spacing / d;
+          lx += dx * t;
+          ly += dy * t;
+          ctx.beginPath();
+          ctx.arc(lx, ly, s.width / 2, 0, Math.PI * 2);
+          ctx.fill();
+          dx = b.x - lx; dy = b.y - ly;
+          d = Math.hypot(dx, dy);
+        }
+        ctx.restore();
+        s._lastStamp = { x: lx, y: ly };
+      }
+    },
+
+    // 10. Glow — neon while drawing
+    glow: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = s.color;
+        ctx.shadowColor = s.color;
+        ctx.shadowBlur = s.width * 2.5;
+        ctx.lineWidth = s.width * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = s.width * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    // 11. Bristle — parallel strands like fur
+    bristle: {
+      onStart() {},
+      onSegment(ctx, s, a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len < 0.001) return;
+        const ux = -dy / len, uy = dx / len;
+        const strands = 7;
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = Math.max(0.5, s.width * 0.07);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < strands; i++) {
+          const t = (i / (strands - 1) - 0.5);
+          const ox = ux * t * s.width;
+          const oy = uy * t * s.width;
+          ctx.globalAlpha = 0.5 + Math.abs(t) * 0.3;
+          ctx.beginPath();
+          ctx.moveTo(a.x + ox, a.y + oy);
+          ctx.lineTo(b.x + ox, b.y + oy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    },
+
+    // 12. SMUDGE — drag brush, picks up canvas pixels and drags them forward
+    smudge: {
+      onStart(ctx, s, p) {
+        s._pickup = createPickupBuffer(ctx, p.x, p.y, s.width);
+      },
+      onSegment(ctx, s, a, b) {
+        if (!s._pickup) {
+          s._pickup = createPickupBuffer(ctx, a.x, a.y, s.width);
+        }
+        const size = s.width;
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const steps = Math.max(1, Math.ceil(dist / (size * 0.18)));
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const x = a.x + (b.x - a.x) * t;
+          const y = a.y + (b.y - a.y) * t;
+          // Stamp pickup at new position
+          ctx.save();
+          ctx.globalAlpha = 0.9;
+          ctx.drawImage(s._pickup, x - size / 2, y - size / 2);
+          ctx.restore();
+          // Blend some of the new region into pickup
+          updatePickupBuffer(s._pickup, ctx.canvas, x, y, 0.35);
+        }
+      }
+    }
+  };
+
+  // ----- Smudge support: soft circular pickup buffer -----
+  function applyCircularAlphaMask(ctx, size) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+    const r = size / 2;
+    const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0.9)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    ctx.restore();
+  }
+
+  function createPickupBuffer(sourceCtx, x, y, size) {
+    const c = document.createElement('canvas');
+    const s = Math.max(2, Math.round(size));
+    c.width = s; c.height = s;
+    const cx = c.getContext('2d');
+    cx.drawImage(sourceCtx.canvas,
+      x - s / 2, y - s / 2, s, s,
+      0, 0, s, s);
+    applyCircularAlphaMask(cx, s);
+    return c;
+  }
+
+  function updatePickupBuffer(pickup, sourceCanvas, x, y, mixRate) {
+    const tmp = document.createElement('canvas');
+    tmp.width = pickup.width;
+    tmp.height = pickup.height;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(sourceCanvas,
+      x - pickup.width / 2, y - pickup.height / 2, pickup.width, pickup.height,
+      0, 0, pickup.width, pickup.height);
+    applyCircularAlphaMask(tctx, pickup.width);
+    const pctx = pickup.getContext('2d');
+    pctx.save();
+    pctx.globalAlpha = mixRate;
+    pctx.drawImage(tmp, 0, 0);
+    pctx.restore();
+  }
+
+  // ============================================================
+  // DRAWING PIPELINE
+  // ============================================================
+
+  function newStroke(type, color, width, point) {
+    return {
+      type,
+      color,
+      width,
+      points: [point],
+      seed: Math.floor(Math.random() * 0xFFFFFFFF)
+    };
+  }
+
+  function startStroke(e) {
+    drawLayer.setPointerCapture && drawLayer.setPointerCapture(e.pointerId);
+    const p = getCanvasPoint(e);
+    const widthScale = drawLayer.width / 1080;
+    const stroke = newStroke(state.brushType, state.strokeColor, state.strokeWidth * widthScale, p);
+    state.strokes.push(stroke);
+    state.currentStroke = stroke;
+
+    if (state.rendered) {
+      state.rendered = false;
+      stageMeta.style.display = 'none';
+      renderCtx.clearRect(0, 0, renderLayer.width, renderLayer.height);
+      drawLayer.style.opacity = '1';
+      saveBtn.disabled = true;
+    }
+    hint.classList.add('hidden');
+
+    const impl = BRUSH_IMPLS[stroke.type];
+    impl.onStart(drawCtx, stroke, p);
+  }
+
+  function moveStroke(e) {
+    const s = state.currentStroke;
+    if (!s) return;
+    const events = (typeof e.getCoalescedEvents === 'function' && e.getCoalescedEvents().length)
+      ? e.getCoalescedEvents() : [e];
+    const impl = BRUSH_IMPLS[s.type];
+    for (const ev of events) {
+      const p = getCanvasPoint(ev);
+      const last = s.points[s.points.length - 1];
+      const dx = p.x - last.x;
+      const dy = p.y - last.y;
+      if (dx * dx + dy * dy < 0.8) continue;
+      s.points.push(p);
+      impl.onSegment(drawCtx, s, last, p);
+    }
+  }
+
+  function endStroke() {
+    if (!state.currentStroke) return;
+    delete state.currentStroke._pickup;
+    delete state.currentStroke._rng;
+    delete state.currentStroke._lastStamp;
+    state.currentStroke = null;
+  }
+
+  // Full redraw — clears and replays every stroke in order
+  function redrawAllStrokes() {
+    drawCtx.clearRect(0, 0, drawLayer.width, drawLayer.height);
+    for (const s of state.strokes) replayStroke(s);
+  }
+
+  function replayStroke(s) {
+    if (!s.points.length) return;
+    const impl = BRUSH_IMPLS[s.type];
+    if (!impl) return;
+    delete s._pickup;
+    delete s._rng;
+    delete s._lastStamp;
+    impl.onStart(drawCtx, s, s.points[0]);
+    for (let i = 1; i < s.points.length; i++) {
+      impl.onSegment(drawCtx, s, s.points[i - 1], s.points[i]);
+    }
+    delete s._pickup;
+    delete s._rng;
+    delete s._lastStamp;
+  }
+
+  // ============================================================
+  // POINTER EVENTS
+  // ============================================================
+
+  drawLayer.addEventListener('pointerdown', (e) => { e.preventDefault(); startStroke(e); });
+  drawLayer.addEventListener('pointermove', (e) => { e.preventDefault(); moveStroke(e); });
+  drawLayer.addEventListener('pointerup', (e) => { e.preventDefault(); endStroke(); });
+  drawLayer.addEventListener('pointercancel', endStroke);
+  drawLayer.addEventListener('pointerleave', endStroke);
+  drawLayer.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  drawLayer.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+  // ============================================================
+  // 3D RENDERING — bitmap-mask based so it works with any brush
+  // ============================================================
+
+  // Paint a rect with fill, masked to the mask's alpha shape
+  function paintMask(mask, fillStyle, W, H) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const cx = c.getContext('2d');
+    cx.fillStyle = fillStyle;
+    cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'destination-in';
+    cx.drawImage(mask, 0, 0);
+    return c;
+  }
+
+  // Thin edge band: shape minus shape-shifted-inward
+  function edgeHighlight(mask, fillStyle, offX, offY, W, H) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const cx = c.getContext('2d');
+    cx.fillStyle = fillStyle;
+    cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'destination-in';
+    cx.drawImage(mask, 0, 0);
+    cx.globalCompositeOperation = 'destination-out';
+    cx.drawImage(mask, offX, offY);
+    return c;
+  }
+
+  function drawBackground(ctx, W, H, styleId) {
+    const palettes = {
+      block:   ['#fef9e7', '#f4e8c0'],
+      chrome:  ['#0f1620', '#1d2d3f'],
+      gold:    ['#1a0f02', '#2a1a05'],
+      neon:    ['#080614', '#1a0a2e'],
+      ice:     ['#e8f3ff', '#bcd9f7'],
+      candy:   ['#fff0f7', '#ffd6e8'],
+      wood:    ['#f6ecd9', '#e3d3b0'],
+      comic:   ['#ffffff', '#ffe8a8'],
+      stone:   ['#dcdce0', '#a8a8b0'],
+      emerald: ['#04140d', '#0a2818']
+    };
+    const [c1, c2] = palettes[styleId] || palettes.block;
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, c1); g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    if (styleId === 'comic') {
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      const r = Math.max(2, W * 0.004);
+      const step = W * 0.018;
+      for (let y = 0; y < H; y += step) {
+        for (let x = (Math.floor(y/step)%2) * step/2; x < W; x += step) {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+        }
+      }
+    } else if (styleId === 'wood') {
+      ctx.strokeStyle = 'rgba(120,80,40,0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 40; i++) {
+        ctx.beginPath();
+        const y = (i / 40) * H + Math.sin(i)*8;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(W*0.3, y + Math.sin(i*1.7)*20, W*0.7, y + Math.cos(i*1.3)*20, W, y);
+        ctx.stroke();
+      }
+    } else if (styleId === 'neon') {
+      ctx.strokeStyle = 'rgba(58,255,214,0.06)';
+      ctx.lineWidth = 1;
+      const step = W * 0.04;
+      for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+      for (let y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    }
+  }
+
+  const STYLE_RENDERERS = {
+
+    block(ctx, mask, W, H) {
+      const depth = Math.max(12, Math.min(W, H) * 0.014);
+      const dirX = 0.7, dirY = 0.85;
+      const ink = getAverageInkColor();
+      const top = shadeColor(ink, 10);
+      const dark = shadeColor(ink, -55);
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.6}px)`;
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(paintMask(mask, '#000', W, H), depth * 1.2, depth * 1.6);
+      ctx.restore();
+
+      const side = paintMask(mask, dark, W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, shadeColor(top, 25));
+      grad.addColorStop(1, top);
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,0.6)', 2, 3, W, H), 0, 0);
+    },
+
+    chrome(ctx, mask, W, H) {
+      const depth = Math.max(14, Math.min(W, H) * 0.016);
+      const dirX = 0.6, dirY = 0.8;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.8}px)`;
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(paintMask(mask, '#000', W, H), depth * 1.2, depth * 1.6);
+      ctx.restore();
+
+      const side = paintMask(mask, '#1a2230', W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0.00, '#f8fafc');
+      grad.addColorStop(0.18, '#9ba8b6');
+      grad.addColorStop(0.42, '#e6ecf2');
+      grad.addColorStop(0.52, '#465364');
+      grad.addColorStop(0.72, '#cdd6e0');
+      grad.addColorStop(1.00, '#1d2733');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,0.85)', 2, 2, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(0,0,0,0.5)', -2, -2, W, H), 0, 0);
+    },
+
+    gold(ctx, mask, W, H) {
+      const depth = Math.max(13, Math.min(W, H) * 0.015);
+      const dirX = 0.7, dirY = 0.9;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.7}px)`;
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(paintMask(mask, '#2a1100', W, H), depth * 1.2, depth * 1.7);
+      ctx.restore();
+
+      const side = paintMask(mask, '#3a2208', W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0.00, '#fff4c4');
+      grad.addColorStop(0.30, '#f6c84a');
+      grad.addColorStop(0.55, '#a8741e');
+      grad.addColorStop(0.75, '#fbd97a');
+      grad.addColorStop(1.00, '#5a3a0c');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,249,214,0.9)', 2, 3, W, H), 0, 0);
+    },
+
+    neon(ctx, mask, W, H) {
+      const color = '#3affd6';
+      for (let i = 4; i >= 1; i--) {
+        ctx.save();
+        ctx.filter = `blur(${i * 12}px)`;
+        ctx.globalAlpha = 0.35;
+        ctx.drawImage(paintMask(mask, color, W, H), 0, 0);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.filter = 'blur(1px)';
+      ctx.drawImage(paintMask(mask, color, W, H), 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(paintMask(mask, '#ffffff', W, H), 0, 0);
+      ctx.restore();
+    },
+
+    ice(ctx, mask, W, H) {
+      const depth = Math.max(10, Math.min(W, H) * 0.012);
+      const dirX = 0.6, dirY = 0.8;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.7}px)`;
+      ctx.globalAlpha = 0.4;
+      ctx.drawImage(paintMask(mask, '#1a3a66', W, H), depth, depth * 1.5);
+      ctx.restore();
+
+      for (let i = depth; i >= 1; i--) {
+        const t = i / depth;
+        const c = `hsla(205, 70%, ${40 + t * 30}%, 0.85)`;
+        ctx.drawImage(paintMask(mask, c, W, H), dirX * i, dirY * i);
+      }
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.5, '#bee0ff');
+      grad.addColorStop(1, '#5b9cd6');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,1)', 2, 4, W, H), 0, 0);
+    },
+
+    candy(ctx, mask, W, H) {
+      const depth = Math.max(11, Math.min(W, H) * 0.013);
+      const dirX = 0.7, dirY = 0.9;
+      const ink = getAverageInkColor();
+      const base = ink === '#202020' ? '#ff6fb5' : ink;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.7}px)`;
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(paintMask(mask, '#5a1a3a', W, H), depth, depth * 1.4);
+      ctx.restore();
+
+      const side = paintMask(mask, shadeColor(base, -45), W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, shadeColor(base, 35));
+      grad.addColorStop(0.5, base);
+      grad.addColorStop(1, shadeColor(base, -20));
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,0.85)', 2, 4, W, H), 0, 0);
+    },
+
+    wood(ctx, mask, W, H) {
+      const depth = Math.max(13, Math.min(W, H) * 0.015);
+      const dirX = 0.7, dirY = 0.9;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.6}px)`;
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(paintMask(mask, '#2a1505', W, H), depth, depth * 1.6);
+      ctx.restore();
+
+      const side = paintMask(mask, '#3a1f0a', W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#c9844a');
+      grad.addColorStop(0.5, '#8d5424');
+      grad.addColorStop(1, '#5a3110');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+
+      // Grain
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = 0.35;
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = W; grainCanvas.height = H;
+      const gctx = grainCanvas.getContext('2d');
+      gctx.strokeStyle = '#4a2208';
+      gctx.lineWidth = 1.5;
+      for (let i = 0; i < 60; i++) {
+        gctx.beginPath();
+        const y = (i / 60) * H + Math.sin(i * 1.3) * 6;
+        gctx.moveTo(0, y);
+        gctx.bezierCurveTo(W*0.3, y + Math.sin(i*2)*15, W*0.7, y + Math.cos(i*1.5)*15, W, y);
+        gctx.stroke();
+      }
+      gctx.globalCompositeOperation = 'destination-in';
+      gctx.drawImage(mask, 0, 0);
+      ctx.drawImage(grainCanvas, 0, 0);
+      ctx.restore();
+
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,210,150,0.8)', 2, 3, W, H), 0, 0);
+    },
+
+    comic(ctx, mask, W, H) {
+      const depth = Math.max(10, Math.min(W, H) * 0.012);
+      const ink = getAverageInkColor();
+      const fill = ink === '#202020' ? '#ffd23a' : ink;
+
+      const side = paintMask(mask, '#0a0a0a', W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, 0.6 * i, 0.85 * i);
+
+      ctx.save();
+      ctx.shadowColor = '#0a0a0a';
+      ctx.shadowBlur = 4;
+      const outline = paintMask(mask, '#0a0a0a', W, H);
+      for (let i = 0; i < 3; i++) ctx.drawImage(outline, 0, 0);
+      ctx.restore();
+
+      ctx.drawImage(paintMask(mask, fill, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,1)', 3, 4, W, H), 0, 0);
+    },
+
+    stone(ctx, mask, W, H) {
+      const depth = Math.max(13, Math.min(W, H) * 0.015);
+      const dirX = 0.7, dirY = 0.9;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.8}px)`;
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(paintMask(mask, '#000', W, H), depth * 1.1, depth * 1.6);
+      ctx.restore();
+
+      const side = paintMask(mask, '#33363c', W, H);
+      for (let i = depth; i >= 1; i--) ctx.drawImage(side, dirX * i, dirY * i);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#c8c8cc');
+      grad.addColorStop(0.5, '#8a8a90');
+      grad.addColorStop(1, '#4a4a52');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+
+      // Pebbly noise
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      const noiseCanvas = document.createElement('canvas');
+      noiseCanvas.width = W; noiseCanvas.height = H;
+      const nctx = noiseCanvas.getContext('2d');
+      const id = nctx.createImageData(W, H);
+      const d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = 140 + (Math.random() * 90 - 45);
+        d[i] = d[i+1] = d[i+2] = v;
+        d[i+3] = 255;
+      }
+      nctx.putImageData(id, 0, 0);
+      nctx.globalCompositeOperation = 'destination-in';
+      nctx.drawImage(mask, 0, 0);
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(noiseCanvas, 0, 0);
+      ctx.restore();
+
+      ctx.drawImage(edgeHighlight(mask, 'rgba(240,240,245,0.7)', 2, 2, W, H), 0, 0);
+    },
+
+    emerald(ctx, mask, W, H) {
+      const depth = Math.max(13, Math.min(W, H) * 0.015);
+      const dirX = 0.6, dirY = 0.85;
+
+      ctx.save();
+      ctx.filter = `blur(${depth * 0.7}px)`;
+      ctx.globalAlpha = 0.6;
+      ctx.drawImage(paintMask(mask, '#003020', W, H), depth, depth * 1.5);
+      ctx.restore();
+
+      for (let i = depth; i >= 1; i--) {
+        const t = i / depth;
+        const c = `hsl(150, 60%, ${8 + t * 20}%)`;
+        ctx.drawImage(paintMask(mask, c, W, H), dirX * i, dirY * i);
+      }
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#a8f5cf');
+      grad.addColorStop(0.4, '#2ecf86');
+      grad.addColorStop(0.7, '#0d5c3a');
+      grad.addColorStop(1, '#03331e');
+      ctx.drawImage(paintMask(mask, grad, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(220,255,235,0.95)', 2, 4, W, H), 0, 0);
+      ctx.drawImage(edgeHighlight(mask, 'rgba(255,255,255,0.8)', 1, 2, W, H), 0, 0);
+    }
+  };
+
+  function renderThreeD() {
+    if (!state.strokes.length) { showToast('Draw something first'); return; }
+    state.rendering = true;
+    renderBtn.disabled = true;
+    renderBtn.querySelector('span').textContent = 'Rendering…';
+
+    requestAnimationFrame(() => {
+      const ctx = renderCtx;
+      const W = renderLayer.width;
+      const H = renderLayer.height;
+      ctx.clearRect(0, 0, W, H);
+
+      drawBackground(ctx, W, H, state.styleId);
+      const styleFn = STYLE_RENDERERS[state.styleId] || STYLE_RENDERERS.block;
+      styleFn(ctx, drawLayer, W, H);
+
+      // Vignette
+      const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.7);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+
+      drawLayer.style.opacity = '0';
+      state.rendered = true;
+      saveBtn.disabled = false;
+      renderBtn.disabled = false;
+      renderBtn.querySelector('span').textContent = 'Render 3D';
+      stageMeta.style.display = 'flex';
+      const sz = getCurrentSize();
+      const st = STYLES.find(s => s.id === state.styleId);
+      stageMetaText.textContent = `${st.label} · ${sz.label} · ${sz.w}×${sz.h}`;
+      state.rendering = false;
+    });
+  }
+
+  // ============================================================
+  // UI BUILDERS
+  // ============================================================
+
+  function buildStyleChips() {
+    STYLES.forEach(s => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (s.id === state.styleId ? ' active' : '');
+      chip.dataset.id = s.id;
+      chip.innerHTML = `<span class="swatch" style="background:${s.swatch}"></span><span>${s.label}</span>`;
+      chip.addEventListener('click', () => {
+        state.styleId = s.id;
+        document.querySelectorAll('#styleChips .chip').forEach(c => c.classList.toggle('active', c.dataset.id === s.id));
+        if (state.rendered) renderThreeD();
+      });
+      styleChips.appendChild(chip);
+    });
+  }
+
+  function buildSizeChips() {
+    SIZES.forEach(sz => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (sz.id === state.sizeId ? ' active' : '');
+      chip.dataset.id = sz.id;
+      chip.innerHTML = `<span>${sz.label}</span><span class="dims">${sz.w}×${sz.h}</span>`;
+      chip.addEventListener('click', () => {
+        state.sizeId = sz.id;
+        document.querySelectorAll('#sizeChips .chip').forEach(c => c.classList.toggle('active', c.dataset.id === sz.id));
+        resizeFrame();
+      });
+      sizeChips.appendChild(chip);
+    });
+  }
+
+  function buildBrushChips() {
+    BRUSHES.forEach(b => {
+      const chip = document.createElement('button');
+      chip.className = 'chip' + (b.id === state.brushType ? ' active' : '');
+      chip.dataset.id = b.id;
+      chip.innerHTML = `<span>${b.label}</span>`;
+      chip.addEventListener('click', () => {
+        state.brushType = b.id;
+        document.querySelectorAll('#brushChips .chip').forEach(c => c.classList.toggle('active', c.dataset.id === b.id));
+        updateColorAvailability();
+      });
+      brushChips.appendChild(chip);
+    });
+  }
+
+  function buildBrushSizeChips() {
+    BRUSH_SIZES.forEach(b => {
+      const chip = document.createElement('button');
+      chip.className = 'brush-chip' + (b.id === state.brushSizeId ? ' active' : '');
+      chip.dataset.id = b.id;
+      chip.style.setProperty('--dot', b.preview + 'px');
+      chip.innerHTML = `<span class="preview"></span><span>${b.label}</span>`;
+      chip.addEventListener('click', () => {
+        state.brushSizeId = b.id;
+        state.strokeWidth = b.size;
+        strokeSlider.value = b.size;
+        strokeVal.textContent = b.size;
+        document.querySelectorAll('#sizeBrushChips .brush-chip').forEach(c => c.classList.toggle('active', c.dataset.id === b.id));
+      });
+      sizeBrushChips.appendChild(chip);
+    });
+  }
+
+  function buildColors() {
+    STROKE_COLORS.forEach(c => {
+      const dot = document.createElement('button');
+      dot.className = 'color-dot' + (c === state.strokeColor ? ' active' : '');
+      dot.style.background = c;
+      dot.dataset.color = c;
+      dot.addEventListener('click', () => {
+        if (state.brushType === 'smudge') return;
+        state.strokeColor = c;
+        document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('active', d.dataset.color === c));
+      });
+      colorRow.appendChild(dot);
+    });
+  }
+
+  function updateColorAvailability() {
+    const isSmudge = state.brushType === 'smudge';
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('disabled', isSmudge));
+  }
+
+  // ============================================================
+  // ACTIONS
+  // ============================================================
+
+  clearBtn.addEventListener('click', () => {
+    if (!state.strokes.length && !state.rendered) return;
+    state.strokes = [];
+    state.rendered = false;
+    drawCtx.clearRect(0, 0, drawLayer.width, drawLayer.height);
+    renderCtx.clearRect(0, 0, renderLayer.width, renderLayer.height);
+    drawLayer.style.opacity = '1';
+    saveBtn.disabled = true;
+    stageMeta.style.display = 'none';
+    hint.classList.remove('hidden');
+  });
+
+  undoBtn.addEventListener('click', () => {
+    if (!state.strokes.length) return;
+    state.strokes.pop();
+    redrawAllStrokes();
+    if (state.rendered) {
+      state.rendered = false;
+      renderCtx.clearRect(0, 0, renderLayer.width, renderLayer.height);
+      drawLayer.style.opacity = '1';
+      saveBtn.disabled = true;
+      stageMeta.style.display = 'none';
+    }
+    if (!state.strokes.length) hint.classList.remove('hidden');
+  });
+
+  renderBtn.addEventListener('click', () => renderThreeD());
+
+  strokeSlider.addEventListener('input', (e) => {
+    state.strokeWidth = parseInt(e.target.value, 10);
+    strokeVal.textContent = state.strokeWidth;
+    const match = BRUSH_SIZES.find(b => b.size === state.strokeWidth);
+    state.brushSizeId = match ? match.id : null;
+    document.querySelectorAll('#sizeBrushChips .brush-chip').forEach(c =>
+      c.classList.toggle('active', match && c.dataset.id === match.id)
+    );
+  });
+
+  // ============================================================
+  // SAVE
+  // ============================================================
+
+  function getMergedCanvas() {
+    const size = getCurrentSize();
+    const out = document.createElement('canvas');
+    out.width = size.w;
+    out.height = size.h;
+    const octx = out.getContext('2d');
+    if (state.rendered) {
+      octx.drawImage(renderLayer, 0, 0);
+    } else {
+      octx.fillStyle = '#fafaf7';
+      octx.fillRect(0, 0, size.w, size.h);
+      octx.drawImage(drawLayer, 0, 0);
+    }
+    return out;
+  }
+
+  async function saveImage() {
+    if (!state.rendered) { showToast('Render first'); return; }
+    const canvas = getMergedCanvas();
+    const filename = `3d-ink-${state.styleId}-${Date.now()}.png`;
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) { showToast('Save failed'); return; }
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: '3D Ink', text: 'Made with 3D Ink' });
+          showToast('Shared');
+          return;
+        } catch {}
+      }
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('Saved');
+      } catch {
+        openImageForSave(canvas.toDataURL('image/png'));
+      }
+    }, 'image/png', 1.0);
+  }
+
+  function openImageForSave(dataUrl) {
+    modalTitle.textContent = 'Save your image';
+    modalBody.innerHTML = `
+      <p style="margin-bottom:12px">Touch and hold the image, then choose <em style="color:var(--accent)">Save to Photos</em> or <em style="color:var(--accent)">Add to Files</em>.</p>
+      <img src="${dataUrl}" alt="Your 3D image" />
+    `;
+    modal.classList.add('show');
+  }
+
+  saveBtn.addEventListener('click', saveImage);
+
+  // ============================================================
+  // TOAST + MODAL
+  // ============================================================
+
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  helpBtn.addEventListener('click', () => {
+    modalTitle.textContent = 'How it works';
+    modalBody.innerHTML = `
+      <p style="margin-bottom:8px"><strong style="color:var(--ink)">1.</strong> Pick a brush — Pen, Marker, Pencil, Calligraphy, Spray, Chalk, Ribbon, Sketch, Stamp, Glow, Bristle, or Smudge.</p>
+      <p style="margin-bottom:8px"><strong style="color:var(--ink)">2.</strong> Draw or write on the canvas with your finger or mouse.</p>
+      <p style="margin-bottom:8px"><strong style="color:var(--ink)">3.</strong> Choose a 3D style and canvas size, then tap <em style="color:var(--accent)">Render 3D</em>.</p>
+      <p style="margin-bottom:8px"><strong style="color:var(--ink)">4.</strong> Tap <em style="color:var(--accent)">Save</em> to export.</p>
+      <p style="margin-top:14px; color:var(--ink); font-size:12px"><strong>The Smudge brush ✱</strong> is the drag brush. It doesn't lay new color — it picks up the colors it passes over and drags them in the direction you move. Best after you've already drawn something.</p>
+      <p style="margin-top:14px; color:var(--ink-mute); font-size:11px">On iPhone or iPad, tap Safari's share button → <em>Add to Home Screen</em> to install as an app.</p>
+    `;
+    modal.classList.add('show');
+  });
+  modalClose.addEventListener('click', () => modal.classList.remove('show'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
+
+  // ============================================================
+  // PWA INSTALL
+  // ============================================================
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-flex';
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+
+  // ============================================================
+  // SERVICE WORKER
+  // ============================================================
+
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      const CACHE = '3d-ink-v3';
+      self.addEventListener('install', (e) => { self.skipWaiting(); });
+      self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+      self.addEventListener('fetch', (e) => {
+        if (e.request.method !== 'GET') return;
+        e.respondWith(
+          caches.open(CACHE).then(cache =>
+            cache.match(e.request).then(hit => {
+              const network = fetch(e.request).then(res => {
+                if (res && res.ok && e.request.url.startsWith(self.location.origin)) {
+                  cache.put(e.request, res.clone());
+                }
+                return res;
+              }).catch(() => hit);
+              return hit || network;
+            })
+          )
+        );
+      });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(url).catch(() => {});
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+
+  buildStyleChips();
+  buildBrushChips();
+  buildSizeChips();
+  buildBrushSizeChips();
+  buildColors();
+  updateColorAvailability();
+  resizeFrame();
+
+  window.addEventListener('resize', () => resizeFrame());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+
+})();
+</script>
+
+</body>
+</html>
